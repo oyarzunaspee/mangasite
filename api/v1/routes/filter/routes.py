@@ -4,30 +4,35 @@ from api.v1.routes.manga.models import Page, Volume, Chapter
 from api.v1.routes.manga.pipeline import PipelineDoc
 from .models import Character, FilterQueries
 from fastapi_problem.error import ServerProblem, BadRequestProblem
-from beanie.operators import Or, In
+from beanie.operators import Or, In, And
 from operator import itemgetter
 from typing import Annotated, Optional
-from enum import Enum
-import pprint
+from api.v1.routes.filter.models import Tab
 
-class TabEnum(str, Enum):
-    volumes = "volumes"
-    chapters = "chapters"
-    pages = "pages"
 
 router = APIRouter(prefix="/filter", tags=["filter"])
 
-@router.get("/{tab}")
+@router.get("/query")
 async def perform_filter(
-    tab: TabEnum,
     queries: Annotated[FilterQueries, Query()]
     ):
     try:
         # check conditional fields for each tab
-        queries.validate_tab(tab.value)
+        queries.validate_tab()
 
-        results = await queries.execute_query(tab.value)
+        results = await queries.execute_query()
         return {"status": status.HTTP_200_OK, "results": results}
+    except Exception as e:
+        raise ServerProblem(detail=e)
+
+@router.get("/volume/{volume}")
+async def get_volume_chapters(volume: int):
+    try:
+        chapters = await Page.find(And(
+            Page.volume.counter == volume,
+            Page.volume.bunkoban == False
+        ), fetch_links=True).distinct("chapter")
+        return {"status": status.HTTP_200_OK, "chapters": chapters}
     except Exception as e:
         raise ServerProblem(detail=e)
 

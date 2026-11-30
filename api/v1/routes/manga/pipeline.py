@@ -77,7 +77,8 @@ class VolumePipeline:
             {
                 "$project": {
                     "_id": 0,
-                    "counter": "$volume.number" if self.saga else "$volume.counter",
+                    "counter": "$volume.counter",
+                    "number": "$volume.number",
                     "title": "$volume.title",
                     "cover": self.link(),
                     "chapters": 1

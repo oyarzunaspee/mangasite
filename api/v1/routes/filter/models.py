@@ -5,22 +5,84 @@ from typing import List, Optional
 from enum import Enum
 from api.v1.routes.manga.models import Page, Volume
 from api.v1.utils.custom_beanie import CustomDocument
+from dotenv import load_dotenv
+import os
 
+load_dotenv()
+
+URL = os.getenv("STORE_URL")
+
+class BunkobanOptions(Enum):
+    bunkoban    = "bunkoban"
+    original    = "original"
+
+class Tab(Enum):
+    volumes     = "volumes"
+    chapters    = "chapters"
+    pages       = "pages"
 
 class TabCond(Enum):
     volumes     = ["bunkoban", "saga"]
     chapters    = ["arc", "duel", "characters"]
-    pages =     ["page_filter"]
+    pages       = ["page_filter"]
 
 class PageFilters(Enum):
-    vol_cover   = "volume_cover"
-    chap_cover  = "chapter_cover"
+    volume_cover   = "volume_cover"
+    chapter_cover  = "chapter_cover"
     author      = "author_notes"
     tarot       = "tarot"
     illust      = "extra_illust"
     game        = "game"
 
+class VolumeProjection(BaseModel):
+    number: int
+    title: str
+    saga: Optional[str]
+    counter: int
+
+class ChapterProjection(BaseModel):
+    number: int
+    title: str
+    jpn: str
+
+class PageProjection(BaseModel):
+    number: int
+    link: str
+    volume_counter: int
+    volume_title: str
+    chapter_number: int
+    chapter_title: str
+
+    class Settings:
+        projection = {
+            "number": 1,
+            "volume_counter": "$volume.counter",
+            "volume_title": "$volume.title",
+            "chapter_number": "$chapter.number",
+            "chapter_title": "$chapter.title",
+            "link": {
+                "$concat": [
+                    URL,
+                    {
+                        "$cond": [
+                            "$volume.bunkoban",
+                            "bunkoban",
+                            "og"
+                        ]
+                    },
+                    "_",
+                    {"$toString": "$volume.counter"},
+                    "_",
+                    {"$toString": "$chapter.number"},
+                    "_",
+                    {"$toString": "$number"},
+                    ".png"
+                ]
+            }
+        }
+
 class FilterQueries(BaseModel):
+    tab:            Tab
     bunkoban:       bool                    = False
     saga:           Optional[str]           = None
     arc:            Optional[List[int]]     = None
@@ -40,19 +102,19 @@ class FilterQueries(BaseModel):
         return [field for field in type(self).model_fields if getattr(self, field) is not None]
 
     @model_validator(mode="after")
-    def validate_tab(self, tab: str):
+    def validate_tab(self):
         provided_filters = self.provided_filters()
 
         # required fields for each tab
         tab_cond = dict(
             volumes = all(item in set(provided_filters) for item in TabCond.volumes.value),
             chapters = any(item in TabCond.chapters.value for item in provided_filters),
-            pages = self.page_filter in [x.value for x in PageFilters]
+            pages = self.page_filter and self.page_filter.value in list(PageFilters.__members__.keys())
         )
 
         for cond in tab_cond.keys():
-            if cond == tab and not tab_cond[cond]:
-                raise ValueError(f"{cond} fields required".capitalize())
+            if cond == self.tab.value and not tab_cond[cond]:
+                raise ValueError(f"{cond.capitalize()} fields required")
 
         return self
 
@@ -68,30 +130,30 @@ class FilterQueries(BaseModel):
             operator = "all" if chapter_f in self.QueryConfig.all_operator else "in"
 
             chapter_query = f"chapter.{chapter_f}{nested_query}"
-    
             query_dict[chapter_query] = {
                 f"${operator}": getattr(self, chapter_f)
             }
                 
         if pages_tab:
-            query_dict[f"{self.page_filter}"] = True
+            query_dict[f"{self.page_filter.value}"] = True
     
         return query_dict
 
-    async def execute_query(self, tab: str):     
+    async def execute_query(self):     
         provided_filters = self.provided_filters() 
 
         query_dict = dict()
         # Volume.[field] or Page.volume.[field]
-        volume_prefix = "" if tab == "volumes" else "volume."
+        volume_prefix = "" if self.tab.value == "volumes" else "volume."
 
         # extract filled volume filters
         volume_fields = [x for x in TabCond.volumes.value if x in provided_filters]
         for volume_f in volume_fields:
+            # if volume_f in TabCond.volumes.value:
             query_dict[f"{volume_prefix}{volume_f}"] = getattr(self, volume_f)
 
-        if tab == "volumes":
-            query = Volume.find(query_dict).sort("number")
+        if self.tab.value == "volumes":
+            query = Volume.find(query_dict).project(VolumeProjection).sort("number")
 
         else:
             # Page is linked to Volume and Chapter, Chapter and Volume are not linked to each other
@@ -99,12 +161,12 @@ class FilterQueries(BaseModel):
             # all queries must include Volume.bunkoban
             query_dict = self.fetch_links_query(
                 query_dict, 
-                tab == "pages",
+                self.tab.value == "pages",
                 provided_filters
             )
-            query = Page.find(query_dict, fetch_links=True)
+            query = Page.find(query_dict, fetch_links=True).project(PageProjection).sort("volume.counter", "chapter.number", "number")
 
-        if tab == "chapters":
+        if self.tab.value == "chapters":
             results = await query.distinct("chapter")
         else:
             results = await query.to_list()
@@ -134,6 +196,9 @@ class Character(CustomDocument):
     async def get_groups(cls):
         group_map = {g.name: g.value for g in Group}
         pipeline = [
+            {
+                "$sort": {"order": 1}
+            },
             {
                 "$group": {
                     "_id": "$_group",
