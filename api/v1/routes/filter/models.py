@@ -29,10 +29,10 @@ class TabCond(Enum):
 class PageFilters(Enum):
     volume_cover   = "volume_cover"
     chapter_cover  = "chapter_cover"
-    author      = "author_notes"
-    tarot       = "tarot"
-    illust      = "extra_illust"
-    game        = "game"
+    author_notes   = "author_notes"
+    tarot          = "tarot"
+    extra_illust   = "extra_illust"
+    game           = "game"
 
 class VolumeProjection(BaseModel):
     number: int
