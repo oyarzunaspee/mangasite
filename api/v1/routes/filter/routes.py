@@ -1,17 +1,15 @@
 from fastapi import APIRouter, status, Cookie, Query
-from api.v1.routes.auth.decorators import auth_user
 from api.v1.routes.manga.models import Page, Volume, Chapter
-from api.v1.routes.manga.pipeline import PipelineDoc
 from .models import Character, FilterQueries
-from fastapi_problem.error import ServerProblem, BadRequestProblem
-from beanie.operators import Or, In, And
+from fastapi_problem.error import ServerProblem
+from beanie.operators import And
 from operator import itemgetter
 from typing import Annotated, Optional
-from api.v1.routes.filter.models import Tab
 
 
 router = APIRouter(prefix="/filter", tags=["filter"])
 
+# perform filtering
 @router.get("/query")
 async def perform_filter(
     queries: Annotated[FilterQueries, Query()]
@@ -37,8 +35,8 @@ async def get_volume_chapters(volume: int):
         raise ServerProblem(detail=e)
 
 
+# get filter field data
 @router.get("")
-@auth_user
 async def filter_populate(
     token: Optional[str] = Cookie(default=None)
     ):

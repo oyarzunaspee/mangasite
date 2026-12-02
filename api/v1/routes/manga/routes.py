@@ -1,12 +1,10 @@
 from fastapi import APIRouter, status, Cookie
 from .models import Page, IndividualPages, Chapter
 from beanie.operators import Or
-from api.v1.routes.auth.decorators import auth_user
 from fastapi_problem.error import ServerProblem
 from .pipeline import PipelineDoc
 from typing import Optional
 from api.v1.utils.logs import logger
-import pprint
 
 
 router = APIRouter(prefix="/manga", tags=["manga"])
@@ -14,7 +12,6 @@ router = APIRouter(prefix="/manga", tags=["manga"])
 
 # volumes by bunkoban, saga
 @router.get("")
-@auth_user
 async def get_volumes(
     bunkoban: bool = False,
     token: Optional[str] = Cookie(default=None)
@@ -29,7 +26,6 @@ async def get_volumes(
 
 # pages by chapter
 @router.get("/{chap_num}/pages")
-@auth_user
 async def get_pages(
     chap_num: int,
     bunkoban: bool = False,
@@ -53,7 +49,6 @@ async def get_pages(
 
 # individual bunkoban comparison
 @router.get("/{chap_num}/compare")
-@auth_user
 async def compare_bunkoban(
     chap_num: int, 
     bunkoban: bool = False,
