@@ -1,20 +1,19 @@
-from fastapi import APIRouter, status, Cookie
+from fastapi import APIRouter, status
 from .models import Page, IndividualPages, Chapter
 from beanie.operators import Or
 from fastapi_problem.error import ServerProblem
 from .pipeline import PipelineDoc
-from typing import Optional
 from api.v1.utils.logs import logger
+from .models import VolumeCover
 
 
 router = APIRouter(prefix="/manga", tags=["manga"])
 
 
-# volumes by bunkoban, saga
+# volumes by bunkoban
 @router.get("")
 async def get_volumes(
-    bunkoban: bool = False,
-    token: Optional[str] = Cookie(default=None)
+    bunkoban: bool = False
 ):
     try:
         pipeline = PipelineDoc(bunkoban=bunkoban).build_pipeline()
@@ -24,12 +23,23 @@ async def get_volumes(
     except Exception as e:
         raise ServerProblem(detail=e)
 
+# volume covers
+@router.get("/covers")
+async def get_volume_covers(
+    bunkoban: bool = False
+):
+    try:
+        covers = await Page.get_volume_covers(bunkoban=bunkoban)
+
+        return {"status": status.HTTP_200_OK, "covers": covers}
+    except Exception as e:
+        raise ServerProblem(detail=e)
+
 # pages by chapter
 @router.get("/{chap_num}/pages")
 async def get_pages(
     chap_num: int,
-    bunkoban: bool = False,
-    token: Optional[str] = Cookie(default=None)
+    bunkoban: bool = False
 ):
     try:
         pages = await Page.find(
@@ -51,8 +61,7 @@ async def get_pages(
 @router.get("/{chap_num}/compare")
 async def compare_bunkoban(
     chap_num: int, 
-    bunkoban: bool = False,
-    token: Optional[str] = Cookie(default=None)
+    bunkoban: bool = False
 ):
     try:
         pages = await Page.find(

@@ -102,8 +102,16 @@ class Page(CustomDocument):
     @classmethod
     async def query_volumes(cls, pipeline) -> List["Chapter"]:
         volumes = await cls.aggregate(pipeline).to_list()
-
         return volumes
+
+    @classmethod
+    async def get_volume_covers(cls, bunkoban: bool):
+        covers = await cls.find(
+            Page.volume.bunkoban == bunkoban,
+            Page.volume_cover == True,
+            fetch_links=True
+        ).project(VolumeCover).to_list()
+        return covers
     
     
 class IndividualPages(BaseModel):
@@ -117,6 +125,34 @@ class IndividualPages(BaseModel):
             "number": 1, 
             "double": 1,
             "content": 1,
+            "link": {
+                "$concat": [
+                    URL,
+                    {
+                        "$cond": [
+                            "$volume.bunkoban",
+                            "bunkoban",
+                            "og"
+                        ]
+                    },
+                    "_",
+                    {"$toString": "$volume.counter"},
+                    "_",
+                    {"$toString": "$chapter.number"},
+                    "_",
+                    {"$toString": "$number"},
+                    ".png"
+                ]
+            }
+        }
+
+class VolumeCover(BaseModel):
+    volume: int
+    link: str
+
+    class Settings:
+        projection = {
+            "volume": "$volume.counter",
             "link": {
                 "$concat": [
                     URL,
