@@ -9,10 +9,7 @@ router = APIRouter(prefix="/books", tags=["books"])
 
 # list of books
 @router.get("")
-@auth_user
-async def get_books(
-    token: Optional[str] = Cookie(default=None)
-):
+async def get_books():
     try:
 
         books = await Book.get_books()
@@ -23,10 +20,8 @@ async def get_books(
 
 # book detail
 @router.get("/{book_id}")
-@auth_user
 async def get_book(
-    book_id: str,
-    token: Optional[str] = Cookie(default=None)
+    book_id: str
 ):
     try:
 
