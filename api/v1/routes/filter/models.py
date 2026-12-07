@@ -187,6 +187,7 @@ class Character(CustomDocument):
     name: str
     eng: Optional[str] = None
     alt: Optional[str] = None
+    main: bool
     _group: str
 
     class Settings:
@@ -196,6 +197,11 @@ class Character(CustomDocument):
     async def get_groups(cls):
         group_map = {g.name: g.value for g in Group}
         pipeline = [
+            {
+                "$match": {
+                    "main": True
+                }
+            },
             {
                 "$sort": {"order": 1}
             },
