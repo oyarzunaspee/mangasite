@@ -30,3 +30,21 @@ async def get_book(
         return {"status": status.HTTP_200_OK, "book": book}
     except Exception as e:
         raise ServerProblem(detail=e)
+
+from typing import Annotated
+from typing import List
+from fastapi import Form
+
+# book edit
+@router.post("/{book_id}")
+async def get_book(
+    book_id: str,
+    pages: Annotated[List[int], Form()]
+):
+    try:
+
+        book = await Book.get(book_id)
+
+        return {"status": status.HTTP_200_OK, "book": book}
+    except Exception as e:
+        raise ServerProblem(detail=e)
