@@ -6,7 +6,7 @@
 ### 1.2 Architecture System
 The application follows a client-server architecture, it consists of four main components:
 
-- __Frontend:__ React application responsible for rendering the user interface, navigation, andclient-side state management.
+- __Frontend:__ React application responsible for rendering the user interface, navigation, and client-side state management.
 - __Backend:__ FastAPI responsible for retrieving, filtering, and processing application data.
 - __Database:__ MongoDB, used for persistent storage of manga metadata.
 - __Storage:__ Image files are stored separately from the database and served through Cloudflare R2.
@@ -14,12 +14,20 @@ The application follows a client-server architecture, it consists of four main c
 ## 2. Backend Technology Stack
 
    - Python    (language)
-   - FastAPI   (routes)
+   - FastAPI   (framework)
    - MongoDB   (database)
    - Pydantic  (serialization & validation)
    - Beanie    (ODM)
 
 ## 3. Backend Infrastructure
+
+- Deployed on Vercel
+- DNS and cache handled by Cloudflare
+- FastAPI manages routing
+- Beanie performs queries in MongoDB
+- Backend reorganizes data with aggregations
+- Pydantic serializes data
+- Client browser requests image URLs returned by backend to Cloudflare R2
 
   ![](backend_structure.png)
 
@@ -36,7 +44,7 @@ The application follows a client-server architecture, it consists of four main c
         │       │   ├── books/              # artbook and guidebook data
         │       │   │   ├── models.py       
         │       │   │   └── routes.py
-        │       │   ├── ebegging/           # retrives r2 billing data for donations
+        │       │   ├── ebegging/           # retrieves r2 billing data for donations
         │       │   │   └── routes.py
         │       │   ├── filter/             # aggregation and projection of manga data
         │       │   │   ├── models.py
@@ -45,7 +53,7 @@ The application follows a client-server architecture, it consists of four main c
         │       │       ├── models.py
         │       │       ├── pipeline.py
         │       │       └── routes.py
-        │       └── utils/                  # common utils used accross routes
+        │       └── utils/                  # common utils used across routes
         │           ├── custom_beanie.py
         │           └── exception_handlers.py
         ├── main.py
@@ -118,7 +126,7 @@ Books do not share data between its documents like Manga documents, so all data 
 > - pages       : list of pages
 
 
-### 4.4 Aggregation Pipelines
+### 4.3 Aggregation Pipelines
 
  ![](pipeline.png)
 
