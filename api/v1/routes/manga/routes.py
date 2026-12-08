@@ -11,7 +11,7 @@ router = APIRouter(prefix="/manga", tags=["manga"])
 
 
 # volumes by bunkoban
-@router.get("")
+@router.get("/volumes")
 async def get_volumes(
     bunkoban: bool = False
 ):
@@ -24,7 +24,7 @@ async def get_volumes(
         raise ServerProblem(detail=e)
 
 # volume covers
-@router.get("/covers")
+@router.get("/volumes/covers")
 async def get_volume_covers(
     bunkoban: bool = False
 ):
@@ -36,15 +36,15 @@ async def get_volume_covers(
         raise ServerProblem(detail=e)
 
 # pages by chapter
-@router.get("/{chap_num}/pages")
+@router.get("/chapter/{chapter_number}/pages")
 async def get_pages(
-    chap_num: int,
+    chapter_number: int,
     bunkoban: bool = False
 ):
     try:
         pages = await Page.find(
             Page.volume.bunkoban == bunkoban,
-            Page.chapter.number == chap_num,
+            Page.chapter.number == chapter_number,
             fetch_links=True
         ).sort(+Page.number).project(IndividualPages).to_list()
 
@@ -58,14 +58,14 @@ async def get_pages(
 
 
 # individual bunkoban comparison
-@router.get("/{chap_num}/compare")
+@router.get("/chapter/{chapter_number}/compare")
 async def compare_bunkoban(
-    chap_num: int, 
+    chapter_number: int, 
     bunkoban: bool = False
 ):
     try:
         pages = await Page.find(
-            Page.chapter.number == chap_num, 
+            Page.chapter.number == chapter_number, 
             Page.volume.bunkoban == (not bunkoban),
             Or(
                 Page.content == True,
@@ -76,7 +76,7 @@ async def compare_bunkoban(
 
         request_pages = Page.find(
             Page.volume.bunkoban == bunkoban,
-            Page.chapter.number == chap_num,
+            Page.chapter.number == chapter_number,
             Or(
                 Page.chapter_cover == True,
                 Page.content == True

@@ -23,7 +23,7 @@ async def perform_filter(
     except Exception as e:
         raise ServerProblem(detail=e)
 
-@router.get("/volume/{volume}")
+@router.get("/volume/{volume}/chapters")
 async def get_volume_chapters(volume: int):
     try:
         chapters = await Page.find(And(
@@ -36,7 +36,7 @@ async def get_volume_chapters(volume: int):
 
 
 # get filter field data
-@router.get("")
+@router.get("/populate")
 async def filter_populate(
     token: Optional[str] = Cookie(default=None)
     ):
