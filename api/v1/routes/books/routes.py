@@ -36,7 +36,7 @@ from typing import List
 from fastapi import Form
 
 # book edit
-@router.post("/{book_id}")
+@router.get("/{book_id}")
 async def get_book(
     book_id: str,
     pages: Annotated[List[int], Form()]
