@@ -17,5 +17,5 @@ class Settings(BaseSettings):
     CLOUDFLARE_URL: str
     SENTRY_DSN: str
     class Config:
-        env_file = f".env.{os.getenv("ENV", "dev")}"
+        env_file = ".env"
 settings = Settings()
