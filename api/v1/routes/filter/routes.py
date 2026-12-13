@@ -5,6 +5,8 @@ from fastapi_problem.error import ServerProblem
 from beanie.operators import And
 from operator import itemgetter
 from typing import Annotated, Optional
+import sentry_sdk
+from config import settings
 
 
 router = APIRouter(prefix="/filter", tags=["filter"])
@@ -19,6 +21,11 @@ async def perform_filter(
         queries.validate_tab()
 
         results = await queries.execute_query()
+        if settings.ENV == "prod":
+            sentry_sdk.logger.info(
+                "Filter Query",
+                attributes = queries.model_dump()
+            )
         return {"status": status.HTTP_200_OK, "results": results}
     except Exception as e:
         raise ServerProblem(detail=e)

@@ -36,7 +36,7 @@ def http_exception_handler(
             free_card["type"] = data["humanReadableCardType"]
             free_card["price"] = data["card_prices"][0]
             free_card["card"] = data["card_images"][0]["image_url"]
-            
+
             return Problem(
                 title="Not Found",
                 free_card=free_card,

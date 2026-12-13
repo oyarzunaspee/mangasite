@@ -13,3 +13,5 @@ httpx
 PyJWT
 itsdangerous
 slowapi
+sentry-sdk
+pydantic-settings
