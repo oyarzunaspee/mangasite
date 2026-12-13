@@ -5,7 +5,7 @@ from api.v1.routes import router
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from fastapi_problem.handler import add_exception_handler, new_exception_handler
-from api.v1.utils.exception_handlers import custom_404_handler
+from api.v1.utils.exception_handlers import NotFoundError, http_exception_handler
 
 
 import os
@@ -13,19 +13,20 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-REDIRECT_URL = os.getenv("REDIRECT_URL")
+
 
 
 app = FastAPI(lifespan=lifespan)
 
-exceptionHandler = new_exception_handler()
-add_exception_handler(app, exceptionHandler)
 
-customExceptionHandler = new_exception_handler()
-add_exception_handler(app, exceptionHandler)
+not_found_exception = new_exception_handler(
+    unhandled_wrappers={
+        "404": NotFoundError,
+    },
+    http_exception_handler=http_exception_handler,
+)
 
-app.add_exception_handler(404, custom_404_handler)
-app.add_exception_handler(403, custom_404_handler)
+add_exception_handler(app, not_found_exception)
 
 
 origins = [os.getenv("FRONTEND_URL")]
