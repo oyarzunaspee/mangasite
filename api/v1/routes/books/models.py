@@ -20,10 +20,13 @@ class BookPage(BaseModel):
     link: str
     full_link: str | None = None
     double: bool = False
-    full_page: bool = False
-    volume_cover: bool = False
+    content: bool = False
+    full_illust: bool = False
+    book_cover: bool = False
     chapter_cover: bool = False
     design_sheet: bool = False
+    index: bool = False
+    interview: bool = False
 
     @computed_field(return_type=str)
     def get_full_link(self):
@@ -47,6 +50,18 @@ class BookChapter(BaseModel):
     range: tuple[int, int]
     sections: List[BookSection]
 
+class BookPageUpdateFields(BaseModel):
+    double: List[int] | None = None
+    content: List[int] | None = None
+    full_illust: List[int] | None = None
+    book_cover: List[int] | None = None
+    chapter_cover: List[int] | None = None
+    design_sheet: List[int] | None = None
+    index: List[int] | None = None
+    interview: List[int] | None = None
+
+    def get_filled_fields(self):
+        return [field for field in type(self).model_fields if getattr(self, field) != [0]]
 
 class Book(Document):
     type: BookType
@@ -133,3 +148,17 @@ class Book(Document):
             }
         }]).to_list()
         return books
+
+    async def update_pages(self, updated_fields, fields):
+        for field in updated_fields:
+            field_value = getattr(fields, field)
+            await self.update(
+                    {
+                        "$set": {
+                            f"pages.$[page].{field}": True
+                        }
+                    },
+                    array_filters=[
+                        {"page.number": {"$in": field_value}}
+                    ],
+                )

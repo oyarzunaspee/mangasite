@@ -1,5 +1,5 @@
 from fastapi import APIRouter, status, Cookie
-from .models import Book
+from .models import Book, BookPageUpdateFields
 from api.v1.routes.auth.decorators import auth_user
 from fastapi_problem.error import ServerProblem
 from typing import Optional
@@ -46,5 +46,20 @@ async def get_book(
         book = await Book.get(book_id)
 
         return {"status": status.HTTP_200_OK, "book": book}
+    except Exception as e:
+        raise ServerProblem(detail=e)
+
+# update page data
+@router.post("/pages/update")
+async def get_book(
+    book_id: str,
+    fields: Annotated[BookPageUpdateFields, Form()]
+):
+    try:
+        book = await Book.get(book_id)
+        updated_fields = fields.get_filled_fields()
+        if len(updated_fields) > 0:
+            await book.update_pages(updated_fields, fields)
+            return {"status": status.HTTP_200_OK, "book": book}
     except Exception as e:
         raise ServerProblem(detail=e)
