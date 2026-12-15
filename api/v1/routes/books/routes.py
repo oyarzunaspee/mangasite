@@ -50,16 +50,31 @@ async def get_book(
         raise ServerProblem(detail=e)
 
 # update page data
-@router.post("/pages/update")
+@router.post("/{book_id}/pages/update")
 async def get_book(
     book_id: str,
-    fields: Annotated[BookPageUpdateFields, Form()]
+    fields: BookPageUpdateFields
 ):
     try:
         book = await Book.get(book_id)
+
         updated_fields = fields.get_filled_fields()
         if len(updated_fields) > 0:
             await book.update_pages(updated_fields, fields)
             return {"status": status.HTTP_200_OK, "book": book}
+    except Exception as e:
+        raise ServerProblem(detail=e)
+
+# update chapter data
+@router.post("/{book_id}/update")
+async def get_book(
+    book_id: str,
+    data: BookPageUpdateFields
+):
+    try:
+        book = await Book.get(book_id)
+        book.update_chapter(data)
+        
+        return {"status": status.HTTP_200_OK}
     except Exception as e:
         raise ServerProblem(detail=e)

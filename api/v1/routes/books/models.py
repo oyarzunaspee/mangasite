@@ -1,5 +1,6 @@
 from pydantic import BaseModel, computed_field
 from beanie import Document, Link
+from beanie.odm.operators.update.array import Push
 from typing import List, Optional
 from enum import Enum
 from dotenv import load_dotenv
@@ -20,7 +21,6 @@ class BookPage(BaseModel):
     link: str
     full_link: str | None = None
     double: bool = False
-    content: bool = False
     full_illust: bool = False
     book_cover: bool = False
     chapter_cover: bool = False
@@ -32,27 +32,21 @@ class BookPage(BaseModel):
     def get_full_link(self):
         return f"{URL}{self.link}"
 
-class SectionCharacter(BaseModel):
-    order: int
-    character: Link[Character]
-    range: tuple[int, int]
 
 class BookSection(BaseModel):
-    order: int
+    number: int
     title: str | None = None
     range: tuple[int, int] | None
-    characters: List[SectionCharacter] | None = None
 
 class BookChapter(BaseModel):
-    order: int
+    number: int
     title: str
     jpn: str | None = None
     range: tuple[int, int]
-    sections: List[BookSection]
+    sections: List[BookSection] = []
 
 class BookPageUpdateFields(BaseModel):
     double: List[int] | None = None
-    content: List[int] | None = None
     full_illust: List[int] | None = None
     book_cover: List[int] | None = None
     chapter_cover: List[int] | None = None
@@ -162,3 +156,13 @@ class Book(Document):
                         {"page.number": {"$in": field_value}}
                     ],
                 )
+    async def update_chapter(self, data):
+        new_chapter = BookChapter(**data)
+
+        await self.upsert(
+            Push(
+                {
+                    self.sections: new_chapter
+                }
+            )
+        )

@@ -30,7 +30,6 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST"]
 )
-app.add_middleware(SessionMiddleware, secret_key=os.getenv("SECRET_KEY"), same_site="none", https_only=True )
 
 # exceptions
 add_exception_handler(app, not_found_exception)
