@@ -36,28 +36,16 @@ class BookPage(BaseModel):
 class BookSection(BaseModel):
     number: int
     title: str | None = None
-    range: tuple[int, int] | None
+    start: int
+    end: int
 
 class BookChapter(BaseModel):
     number: int
     title: str
     jpn: str | None = None
-    range: tuple[int, int]
+    start: int
+    end: int
     sections: List[BookSection] = []
-
-class PostBookSection(BaseModel):
-    number: int
-    title: str | None = None
-    start: int
-    end: int
-
-class PostBookChapter(BaseModel):
-    number: int
-    title: str
-    jpn: str | None = None
-    start: int
-    end: int
-    sections: List[PostBookSection] = []
 
 class BookPageUpdateFields(BaseModel):
     double: List[int] | None = None
@@ -79,7 +67,7 @@ class Book(Document):
     publisher: str
     author: Optional[str] = None
     year: int
-    chapters: List[BookChapter] | None = None
+    chapters: List[BookChapter] = []
     pages: List[BookPage]
 
     class Settings:
@@ -171,12 +159,11 @@ class Book(Document):
                     ],
                 )
     async def update_chapter(self, data):
-        new_chapter = BookChapter(**data)
 
-        await self.upsert(
+        await self.update(
             Push(
                 {
-                    self.sections: new_chapter
+                    "chapters": data
                 }
             )
         )

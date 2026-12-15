@@ -1,5 +1,5 @@
 from fastapi import APIRouter, status, Cookie
-from .models import Book, BookPageUpdateFields, PostBookChapter
+from .models import Book, BookPageUpdateFields, BookChapter
 from api.v1.routes.auth.decorators import auth_user
 from fastapi_problem.error import ServerProblem
 from typing import Optional
@@ -65,16 +65,15 @@ async def update_pages(
     except Exception as e:
         raise ServerProblem(detail=e)
 
-# update chapter data
+# create chapter data
 @router.post("/{book_id}/update")
-async def update_chapter(
+async def create_chapters(
     book_id: str,
-    data: PostBookChapter
+    data: BookChapter
 ):
     try:
         book = await Book.get(book_id)
-
-        book.update_chapter(data)
+        await book.update_chapter(data.model_dump())
         
         return {"status": status.HTTP_200_OK}
     except Exception as e:
