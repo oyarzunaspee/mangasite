@@ -45,6 +45,20 @@ class BookChapter(BaseModel):
     range: tuple[int, int]
     sections: List[BookSection] = []
 
+class PostBookSection(BaseModel):
+    number: int
+    title: str | None = None
+    start: int
+    end: int
+
+class PostBookChapter(BaseModel):
+    number: int
+    title: str
+    jpn: str | None = None
+    start: int
+    end: int
+    sections: List[PostBookSection] = []
+
 class BookPageUpdateFields(BaseModel):
     double: List[int] | None = None
     full_illust: List[int] | None = None

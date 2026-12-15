@@ -1,5 +1,5 @@
 from fastapi import APIRouter, status, Cookie
-from .models import Book, BookPageUpdateFields
+from .models import Book, BookPageUpdateFields, PostBookChapter
 from api.v1.routes.auth.decorators import auth_user
 from fastapi_problem.error import ServerProblem
 from typing import Optional
@@ -51,7 +51,7 @@ async def get_book(
 
 # update page data
 @router.post("/{book_id}/pages/update")
-async def get_book(
+async def update_pages(
     book_id: str,
     fields: BookPageUpdateFields
 ):
@@ -67,12 +67,13 @@ async def get_book(
 
 # update chapter data
 @router.post("/{book_id}/update")
-async def get_book(
+async def update_chapter(
     book_id: str,
-    data: BookPageUpdateFields
+    data: PostBookChapter
 ):
     try:
         book = await Book.get(book_id)
+
         book.update_chapter(data)
         
         return {"status": status.HTTP_200_OK}
