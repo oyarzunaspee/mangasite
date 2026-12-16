@@ -1,14 +1,19 @@
-from pydantic import BaseModel, computed_field
-from beanie import Document, Link
+from pydantic import BaseModel, computed_field, Field
+from beanie import Document
 from typing import List, Optional
 from enum import Enum
 from dotenv import load_dotenv
 import os
-from api.v1.routes.filter.models import Character
+from fastapi import Query
+from fastapi_pagination import Params
 
 load_dotenv()
 
 URL = os.getenv('STORE_URL')
+
+
+class CustomParams(Params):
+    size: int = Query(15, ge=1, le=30)
 
 
 class BookType(str, Enum):
@@ -42,8 +47,7 @@ class BookChapter(BaseModel):
     jpn: str | None = None
     start: int
     end: int
-    sections: List[BookSection]
-
+    sections: List[BookSection] =  Field(default_factory=list)
 
 class Book(Document):
     type: BookType
@@ -54,7 +58,7 @@ class Book(Document):
     author: Optional[str] = None
     year: int
     chapters: List[BookChapter] | None = None
-    pages: List[BookPage]
+    pages: List[BookPage] | None = None
 
     class Settings:
         name = "books"
@@ -130,3 +134,9 @@ class Book(Document):
             }
         }]).to_list()
         return books
+
+class BookProjection(BaseModel):
+    chapters: List[BookChapter] | None = None
+
+    class Settings:
+        projection = {"chapters": 1}
