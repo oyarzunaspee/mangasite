@@ -29,22 +29,19 @@ class BookPage(BaseModel):
     def get_full_link(self):
         return f"{URL}{self.link}"
 
-class SectionCharacter(BaseModel):
-    order: int
-    character: Link[Character]
-    range: tuple[int, int]
 
 class BookSection(BaseModel):
-    order: int
+    number: int
     title: str | None = None
-    range: tuple[int, int] | None
-    characters: List[SectionCharacter] | None = None
+    start: int
+    end: int
 
 class BookChapter(BaseModel):
-    order: int
+    number: int
     title: str
     jpn: str | None = None
-    range: tuple[int, int]
+    start: int
+    end: int
     sections: List[BookSection]
 
 
